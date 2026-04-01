@@ -1,0 +1,679 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); color: var(--color-text-primary); }
+.container { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem; }
+.header { text-align: center; padding: 1.5rem 0 2rem; }
+.header h1 { font-size: 22px; font-weight: 500; margin-bottom: 6px; }
+.header p { font-size: 14px; color: var(--color-text-secondary); }
+.nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 2rem; justify-content: center; }
+.nav-btn { padding: 6px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: 20px; background: transparent; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); transition: all 0.15s; font-family: var(--font-sans); }
+.nav-btn:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.nav-btn.active { background: #EEEDFE; border-color: #7F77DD; color: #3C3489; }
+.section { display: none; }
+.section.active { display: block; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.concept-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.concept-card { border-radius: var(--border-radius-lg); padding: 1rem; text-align: center; }
+.concept-card.struct { background: #EEEDFE; }
+.concept-card.typedef { background: #E1F5EE; }
+.concept-card.malloc { background: #FAECE7; }
+.concept-card .icon { font-size: 24px; margin-bottom: 8px; }
+.concept-card .name { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+.concept-card.struct .name { color: #3C3489; }
+.concept-card.typedef .name { color: #085041; }
+.concept-card.malloc .name { color: #712B13; }
+.concept-card .desc { font-size: 12px; }
+.concept-card.struct .desc { color: #534AB7; }
+.concept-card.typedef .desc { color: #0F6E56; }
+.concept-card.malloc .desc { color: #993C1D; }
+.code-block { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 1rem 1.25rem; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; margin: 10px 0; overflow-x: auto; white-space: pre; }
+.kw { color: #534AB7; font-weight: 500; }
+.fn { color: #0F6E56; }
+.str { color: #712B13; }
+.cmt { color: var(--color-text-tertiary); }
+.num { color: #BA7517; }
+.section-title { font-size: 16px; font-weight: 500; margin-bottom: 12px; }
+.section-subtitle { font-size: 14px; color: var(--color-text-secondary); margin-bottom: 14px; line-height: 1.6; }
+.highlight-box { border-left: 3px solid #7F77DD; padding: 10px 14px; background: #EEEDFE; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; margin: 10px 0; }
+.highlight-box p { font-size: 13px; color: #3C3489; line-height: 1.6; }
+.highlight-box.green { border-left-color: #1D9E75; background: #E1F5EE; }
+.highlight-box.green p { color: #085041; }
+.highlight-box.orange { border-left-color: #D85A30; background: #FAECE7; }
+.highlight-box.orange p { color: #712B13; }
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.compare-item { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+.compare-item .label { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.dot-label { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 5px 0; color: var(--color-text-secondary); }
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot.p { background: #7F77DD; }
+.dot.g { background: #1D9E75; }
+.dot.r { background: #D85A30; }
+.arrow-demo { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); margin: 10px 0; flex-wrap: wrap; }
+.mem-box { border: 1.5px solid #7F77DD; border-radius: var(--border-radius-md); padding: 10px 14px; background: #EEEDFE; min-width: 100px; }
+.mem-box .addr { font-size: 10px; color: #534AB7; margin-bottom: 4px; font-family: var(--font-mono); }
+.mem-box .field { font-size: 12px; color: #3C3489; padding: 3px 0; border-bottom: 0.5px solid #AFA9EC; }
+.mem-box .field:last-child { border-bottom: none; }
+.arrow { font-size: 20px; color: #7F77DD; }
+.ptr-box { border: 1.5px solid #1D9E75; border-radius: var(--border-radius-md); padding: 10px 14px; background: #E1F5EE; }
+.ptr-box .label { font-size: 10px; color: #0F6E56; margin-bottom: 4px; font-family: var(--font-mono); }
+.ptr-box .val { font-size: 13px; font-weight: 500; color: #085041; font-family: var(--font-mono); }
+.step-list { counter-reset: step; }
+.step-item { display: flex; gap: 12px; margin-bottom: 10px; align-items: flex-start; }
+.step-num { width: 24px; height: 24px; border-radius: 50%; background: #EEEDFE; color: #3C3489; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.step-text { font-size: 14px; line-height: 1.6; color: var(--color-text-secondary); }
+.step-text code { font-family: var(--font-mono); font-size: 12px; background: var(--color-background-secondary); padding: 1px 5px; border-radius: 4px; color: var(--color-text-primary); }
+.quiz-q { font-size: 15px; font-weight: 500; margin-bottom: 14px; line-height: 1.5; }
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.quiz-opt { padding: 10px 14px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); cursor: pointer; font-size: 13px; font-family: var(--font-sans); background: transparent; color: var(--color-text-primary); text-align: left; transition: all 0.15s; }
+.quiz-opt:hover:not(:disabled) { background: var(--color-background-secondary); }
+.quiz-opt.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+.quiz-opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+.quiz-feedback { font-size: 13px; padding: 10px 14px; border-radius: var(--border-radius-md); margin-bottom: 12px; line-height: 1.5; }
+.quiz-feedback.ok { background: #E1F5EE; color: #085041; }
+.quiz-feedback.ng { background: #FCEBEB; color: #501313; }
+.quiz-nav { display: flex; justify-content: space-between; align-items: center; }
+.quiz-counter { font-size: 13px; color: var(--color-text-secondary); }
+.btn { padding: 8px 18px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: transparent; cursor: pointer; font-size: 13px; font-family: var(--font-sans); color: var(--color-text-primary); transition: all 0.15s; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn:active { transform: scale(0.98); }
+.btn.primary { background: #EEEDFE; border-color: #7F77DD; color: #3C3489; }
+.btn.primary:hover { background: #CECBF6; }
+.score-display { text-align: center; padding: 2rem; }
+.score-num { font-size: 48px; font-weight: 500; color: #534AB7; }
+.score-label { font-size: 14px; color: var(--color-text-secondary); margin-top: 6px; }
+.score-msg { font-size: 15px; margin-top: 16px; color: var(--color-text-primary); }
+.memory-sim { margin: 12px 0; }
+.mem-row { display: flex; gap: 0; margin-bottom: 4px; align-items: center; }
+.mem-addr { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary); width: 70px; flex-shrink: 0; }
+.mem-cell { width: 48px; height: 32px; border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 11px; color: var(--color-text-secondary); transition: all 0.3s; }
+.mem-cell.active { background: #EEEDFE; border-color: #7F77DD; color: #3C3489; font-weight: 500; }
+.mem-cell.ptr { background: #E1F5EE; border-color: #1D9E75; color: #085041; font-weight: 500; }
+.sim-btn { margin-top: 10px; }
+.link-node { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+.node-box { border: 1.5px solid #7F77DD; border-radius: var(--border-radius-md); padding: 8px 12px; background: #EEEDFE; }
+.node-box .ndata { font-size: 16px; font-weight: 500; color: #3C3489; font-family: var(--font-mono); }
+.node-box .nnext { font-size: 11px; color: #534AB7; margin-top: 2px; font-family: var(--font-mono); }
+.node-arrow { font-size: 18px; color: #7F77DD; }
+.node-null { border: 1.5px dashed #AFA9EC; border-radius: var(--border-radius-md); padding: 8px 12px; color: #534AB7; font-size: 13px; font-family: var(--font-mono); }
+.tab-bar { display: flex; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 14px; gap: 4px; }
+.tab { padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--color-text-secondary); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; font-family: var(--font-sans); transition: all 0.15s; }
+.tab.active { color: #534AB7; border-bottom-color: #7F77DD; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+.mistake-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.mistake-item:last-child { border-bottom: none; }
+.mis-num { font-size: 12px; font-weight: 500; color: #534AB7; background: #EEEDFE; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; }
+.mis-text { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+.mis-text code { font-family: var(--font-mono); font-size: 12px; background: var(--color-background-secondary); padding: 1px 5px; border-radius: 4px; color: var(--color-text-primary); }
+</style>
+
+<div class="container">
+  <div class="header">
+    <h1>C언어 struct + typedef + malloc</h1>
+    <p>여러 값을 하나로 묶고, 실행 중에 메모리를 빌리는 핵심 개념</p>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showSection('intro')">개요</button>
+    <button class="nav-btn" onclick="showSection('struct')">struct</button>
+    <button class="nav-btn" onclick="showSection('typedef')">typedef</button>
+    <button class="nav-btn" onclick="showSection('malloc')">malloc</button>
+    <button class="nav-btn" onclick="showSection('arrow')">. vs -></button>
+    <button class="nav-btn" onclick="showSection('examples')">예제</button>
+    <button class="nav-btn" onclick="showSection('mistakes')">자주 하는 실수</button>
+    <button class="nav-btn" onclick="showSection('quiz')">퀴즈</button>
+  </nav>
+
+  <!-- 개요 -->
+  <div id="s-intro" class="section active">
+    <div class="concept-grid">
+      <div class="concept-card struct">
+        <div class="icon">📦</div>
+        <div class="name">struct</div>
+        <div class="desc">여러 데이터를 하나로 묶는 틀</div>
+      </div>
+      <div class="concept-card typedef">
+        <div class="icon">🏷️</div>
+        <div class="name">typedef</div>
+        <div class="desc">틀 이름을 짧게 붙이는 것</div>
+      </div>
+      <div class="concept-card malloc">
+        <div class="icon">🏗️</div>
+        <div class="name">malloc</div>
+        <div class="desc">실행 중 메모리를 빌리는 것</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">세 개를 함께 쓰는 이유</div>
+      <div class="section-subtitle">학생 정보, 좌표, 책 정보처럼 여러 값을 하나로 묶은 자료를 실행 중에 만들 때 이 조합을 사용합니다.</div>
+      <div class="code-block"><span class="cmt">// 1. typedef + struct 로 자료형 정의</span>
+<span class="kw">typedef struct</span> {
+    <span class="kw">char</span> name[<span class="num">20</span>];
+    <span class="kw">int</span>  age;
+    <span class="kw">int</span>  score;
+} Student;
+
+<span class="cmt">// 2. malloc 으로 실행 중 공간 할당</span>
+Student *s = (Student *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Student));
+
+<span class="cmt">// 3. -> 로 멤버 접근</span>
+s->age = <span class="num">14</span>;
+<span class="fn">free</span>(s);</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">비유로 이해하기</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <div class="dot-label"><div class="dot p"></div> <b style="font-size:13px;">struct</b> — 서랍장 설계도</div>
+        <div class="dot-label"><div class="dot p"></div> <b style="font-size:13px;">typedef</b> — 설계도 이름을 짧게 붙이기</div>
+        <div class="dot-label"><div class="dot g"></div> <b style="font-size:13px;">malloc</b> — 창고에서 서랍장을 꺼내 쓰기</div>
+        <div class="dot-label"><div class="dot g"></div> <b style="font-size:13px;">포인터</b> — 서랍장이 놓인 위치 주소</div>
+        <div class="dot-label"><div class="dot r"></div> <b style="font-size:13px;">free</b> — 다 쓴 서랍장을 창고에 반납하기</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- struct -->
+  <div id="s-struct" class="section">
+    <div class="card">
+      <div class="section-title">struct — 구조체란?</div>
+      <div class="section-subtitle">서로 다른 종류의 데이터를 하나로 묶는 사용자 정의 자료형입니다. 학생 정보처럼 이름·나이·점수를 개별 변수로 따로 두는 대신 하나로 묶습니다.</div>
+      <div class="code-block"><span class="kw">struct</span> Student {
+    <span class="kw">char</span> name[<span class="num">20</span>];   <span class="cmt">// 이름</span>
+    <span class="kw">int</span>  age;        <span class="cmt">// 나이</span>
+    <span class="kw">int</span>  score;      <span class="cmt">// 점수</span>
+};</div>
+      <div class="highlight-box">
+        <p>"Student라는 틀 안에 이름, 나이, 점수를 넣겠다"는 뜻입니다.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">일반 변수로 선언하는 방법</div>
+      <div class="code-block"><span class="kw">struct</span> Student s1;   <span class="cmt">// struct 키워드 필요</span>
+
+s1.age   = <span class="num">15</span>;
+s1.score = <span class="num">90</span>;</div>
+      <div style="margin-top:12px;font-size:13px;color:var(--color-text-secondary);line-height:1.6;">
+        이 방식은 <code style="font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;">struct</code> 키워드를 매번 앞에 써야 하는 불편함이 있습니다. 그래서 <strong>typedef</strong>를 씁니다.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">자기 자신을 가리키는 구조체</div>
+      <div class="section-subtitle">연결리스트의 노드처럼 구조체 안에 자기 자신 타입의 포인터를 넣을 수 있습니다.</div>
+      <div class="code-block"><span class="kw">typedef struct</span> Node {
+    <span class="kw">int</span>          data;
+    <span class="kw">struct</span> Node *next;  <span class="cmt">// 자기 자신 타입</span>
+} Node;</div>
+      <div class="highlight-box">
+        <p>이 경우 반드시 <b>struct Node</b> 이름이 필요합니다. 이름 없는 구조체는 자기 자신을 참조할 수 없습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- typedef -->
+  <div id="s-typedef" class="section">
+    <div class="card">
+      <div class="section-title">typedef — 자료형 이름 줄이기</div>
+      <div class="section-subtitle">typedef를 쓰면 <code style="font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;">struct Student</code> 대신 <code style="font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;">Student</code>처럼 짧게 쓸 수 있습니다.</div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <div class="label">typedef 없이</div>
+          <div class="code-block" style="margin:0;font-size:12px;"><span class="kw">struct</span> Student s1;
+<span class="kw">struct</span> Student s2;</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">typedef 사용</div>
+          <div class="code-block" style="margin:0;font-size:12px;">Student s1;
+Student s2;</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">typedef 문법</div>
+      <div class="code-block"><span class="kw">typedef struct</span> {
+    <span class="kw">char</span> name[<span class="num">20</span>];
+    <span class="kw">int</span>  age;
+    <span class="kw">int</span>  score;
+} Student;
+<span class="cmt">//       ↑ 이 이름이 자료형 이름이 됩니다</span></div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+        <div class="dot-label"><div class="dot p"></div> <span style="font-size:13px;">자료형 이름을 짧게 만든다</span></div>
+        <div class="dot-label"><div class="dot p"></div> <span style="font-size:13px;">코드를 읽기 쉽게 만든다</span></div>
+        <div class="dot-label"><div class="dot p"></div> <span style="font-size:13px;">선언을 편하게 만든다</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">이름 없는 struct vs 이름 있는 struct</div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <div class="label">이름 없는 (일반적)</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;"><span class="kw">typedef struct</span> {
+    <span class="kw">int</span> x, y;
+} Point;</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">일반 구조체에 주로 사용</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">이름 있는 (자기참조 필요)</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;"><span class="kw">typedef struct</span> Node {
+    <span class="kw">int</span> data;
+    <span class="kw">struct</span> Node *next;
+} Node;</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">연결리스트 등에서 사용</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- malloc -->
+  <div id="s-malloc" class="section">
+    <div class="card">
+      <div class="section-title">malloc — 동적 메모리 할당</div>
+      <div class="section-subtitle">프로그램 실행 도중 필요한 만큼 메모리를 빌리는 함수입니다. <code style="font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);padding:1px 5px;border-radius:4px;">#include &lt;stdlib.h&gt;</code>가 필요합니다.</div>
+      <div class="code-block">Student *p = (Student *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Student));
+<span class="cmt">//         ↑ 형변환   ↑ 메모리 빌리기  ↑ 구조체 크기만큼</span></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">단계별 이해</div>
+      <div class="step-list">
+        <div class="step-item"><div class="step-num">1</div><div class="step-text"><code>sizeof(Student)</code> — Student 구조체 1개 크기를 바이트 단위로 계산합니다.</div></div>
+        <div class="step-item"><div class="step-num">2</div><div class="step-text"><code>malloc(...)</code> — 그만큼 힙(heap) 메모리를 빌리고 주소를 반환합니다.</div></div>
+        <div class="step-item"><div class="step-num">3</div><div class="step-text"><code>(Student *)</code> — 반환된 주소를 Student 포인터 타입으로 형변환합니다.</div></div>
+        <div class="step-item"><div class="step-num">4</div><div class="step-text">반드시 <code>if (p == NULL)</code>로 할당 실패를 확인합니다.</div></div>
+        <div class="step-item"><div class="step-num">5</div><div class="step-text">사용 후 반드시 <code>free(p)</code>로 메모리를 반납합니다.</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">일반 선언 vs malloc 비교</div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <div class="label">일반 선언</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;">Student s;
+<span class="cmt">// 스택에 자동 생성</span>
+<span class="cmt">// free 불필요</span></div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            <div class="dot-label"><div class="dot g"></div><span style="font-size:12px;">간단하고 자동 해제</span></div>
+            <div class="dot-label"><div class="dot r"></div><span style="font-size:12px;">실행 중 크기 변경 어려움</span></div>
+          </div>
+        </div>
+        <div class="compare-item">
+          <div class="label">malloc 사용</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;">Student *p =
+  (Student *)malloc(
+    sizeof(Student));</div>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+            <div class="dot-label"><div class="dot g"></div><span style="font-size:12px;">실행 중 필요한 만큼 생성</span></div>
+            <div class="dot-label"><div class="dot r"></div><span style="font-size:12px;">free를 직접 해야 함</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">여러 개 동적 할당</div>
+      <div class="section-subtitle">학생 N명을 한 번에 만들 수 있습니다. 배열처럼 사용할 수 있습니다.</div>
+      <div class="code-block"><span class="kw">int</span> n = <span class="num">3</span>;
+Student *arr = (Student *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Student) * n);
+
+arr[<span class="num">0</span>].age = <span class="num">14</span>;   <span class="cmt">// 배열처럼 접근</span>
+arr[<span class="num">1</span>].age = <span class="num">15</span>;
+(arr + <span class="num">2</span>)->age = <span class="num">13</span>;  <span class="cmt">// 이렇게도 가능</span>
+
+<span class="fn">free</span>(arr);</div>
+    </div>
+  </div>
+
+  <!-- . vs -> -->
+  <div id="s-arrow" class="section">
+    <div class="card">
+      <div class="section-title">. 과 -> 의 차이</div>
+      <div class="section-subtitle">구조체를 직접 다루는지, 포인터로 다루는지에 따라 달라집니다.</div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <div class="label">일반 구조체 → 점(.) 사용</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;">Student s;
+s.age = <span class="num">15</span>;
+s.score = <span class="num">90</span>;</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">s 자체가 구조체이므로</div>
+        </div>
+        <div class="compare-item">
+          <div class="label">구조체 포인터 → 화살표(->) 사용</div>
+          <div class="code-block" style="margin:6px 0;font-size:12px;">Student *p;
+p->age = <span class="num">15</span>;
+p->score = <span class="num">90</span>;</div>
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">p는 주소이므로</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">시각적으로 이해하기</div>
+      <div class="arrow-demo">
+        <div class="ptr-box">
+          <div class="label">Student *p</div>
+          <div class="val">0x1000 →</div>
+        </div>
+        <div class="arrow">→</div>
+        <div class="mem-box">
+          <div class="addr">0x1000</div>
+          <div class="field">name: "Kim"</div>
+          <div class="field">age: 14</div>
+          <div class="field">score: 95</div>
+        </div>
+      </div>
+      <div class="highlight-box">
+        <p>p는 구조체 <b>자체가 아니라</b> 구조체가 있는 <b>주소</b>를 담고 있으므로 -&gt;를 사용합니다.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">사실 둘은 같습니다</div>
+      <div class="code-block">p->age = <span class="num">15</span>;
+(*p).age = <span class="num">15</span>;   <span class="cmt">// 동일한 표현</span></div>
+      <div class="highlight-box green">
+        <p>-&gt;가 (*p).보다 훨씬 편하기 때문에 -&gt;를 씁니다.</p>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="code-block">arr[<span class="num">1</span>].score        <span class="cmt">// 같은 표현</span>
+(arr + <span class="num">1</span>)->score  <span class="cmt">// 같은 표현</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 예제 -->
+  <div id="s-examples" class="section">
+    <div class="tab-bar">
+      <button class="tab active" onclick="showTab('ex1')">예제 1: 학생 1명</button>
+      <button class="tab" onclick="showTab('ex2')">예제 2: 배열</button>
+      <button class="tab" onclick="showTab('ex3')">예제 3: 연결리스트</button>
+    </div>
+
+    <div id="ex1" class="tab-content active">
+      <div class="card">
+        <div class="section-title">학생 1명의 정보를 동적으로 저장하기</div>
+        <div class="code-block"><span class="kw">#include</span> &lt;<span class="str">stdio.h</span>&gt;
+<span class="kw">#include</span> &lt;<span class="str">stdlib.h</span>&gt;
+<span class="kw">#include</span> &lt;<span class="str">string.h</span>&gt;
+
+<span class="kw">typedef struct</span> {
+    <span class="kw">char</span> name[<span class="num">20</span>];
+    <span class="kw">int</span>  age;
+    <span class="kw">int</span>  score;
+} Student;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    Student *s = (Student *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Student));
+
+    <span class="kw">if</span> (s == <span class="num">NULL</span>) { <span class="kw">return</span> <span class="num">1</span>; }
+
+    <span class="fn">strcpy</span>(s->name, <span class="str">"Kim"</span>);
+    s->age   = <span class="num">14</span>;
+    s->score = <span class="num">95</span>;
+
+    <span class="fn">printf</span>(<span class="str">"이름: %s\n"</span>, s->name);
+    <span class="fn">printf</span>(<span class="str">"나이: %d\n"</span>, s->age);
+    <span class="fn">printf</span>(<span class="str">"점수: %d\n"</span>, s->score);
+
+    <span class="fn">free</span>(s);
+    <span class="kw">return</span> <span class="num">0</span>;
+}</div>
+        <div class="highlight-box" style="margin-top:12px;">
+          <p>문자 배열 name에는 = 로 대입할 수 없어 <b>strcpy</b>를 사용합니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="ex2" class="tab-content">
+      <div class="card">
+        <div class="section-title">학생 여러 명을 배열처럼 동적 할당하기</div>
+        <div class="code-block">Student *arr = (Student *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Student) * <span class="num">3</span>);
+
+<span class="fn">strcpy</span>(arr[<span class="num">0</span>].name, <span class="str">"Kim"</span>);  arr[<span class="num">0</span>].score = <span class="num">90</span>;
+<span class="fn">strcpy</span>(arr[<span class="num">1</span>].name, <span class="str">"Lee"</span>);  arr[<span class="num">1</span>].score = <span class="num">85</span>;
+<span class="fn">strcpy</span>(arr[<span class="num">2</span>].name, <span class="str">"Park"</span>); arr[<span class="num">2</span>].score = <span class="num">100</span>;
+
+<span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i < <span class="num">3</span>; i++) {
+    <span class="fn">printf</span>(<span class="str">"%s: %d점\n"</span>, arr[i].name, arr[i].score);
+}
+
+<span class="fn">free</span>(arr);</div>
+        <div class="highlight-box green" style="margin-top:12px;">
+          <p><b>arr[i]</b>는 이미 구조체 하나이므로 <b>점(.)</b>을 사용합니다. <b>(arr+i)-&gt;</b>로 써도 동일합니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="ex3" class="tab-content">
+      <div class="card">
+        <div class="section-title">노드 연결 — 연결리스트의 시작</div>
+        <div class="code-block"><span class="kw">typedef struct</span> Node {
+    <span class="kw">int</span>         data;
+    <span class="kw">struct</span> Node *next;
+} Node;
+
+Node *first  = (Node *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Node));
+Node *second = (Node *)<span class="fn">malloc</span>(<span class="kw">sizeof</span>(Node));
+
+first->data  = <span class="num">10</span>;
+first->next  = second;   <span class="cmt">// 첫 번째 → 두 번째</span>
+
+second->data = <span class="num">20</span>;
+second->next = <span class="num">NULL</span>;    <span class="cmt">// 마지막 노드</span>
+
+<span class="fn">printf</span>(<span class="str">"%d\n"</span>, first->next->data);  <span class="cmt">// 20 출력</span>
+
+<span class="fn">free</span>(first); <span class="fn">free</span>(second);</div>
+        <div style="margin-top:12px;">
+          <div class="link-node">
+            <div class="node-box"><div class="ndata">10</div><div class="nnext">next →</div></div>
+            <div class="node-arrow">→</div>
+            <div class="node-box"><div class="ndata">20</div><div class="nnext">next →</div></div>
+            <div class="node-arrow">→</div>
+            <div class="node-null">NULL</div>
+          </div>
+        </div>
+        <div class="highlight-box orange" style="margin-top:12px;">
+          <p><b>first-&gt;next-&gt;data</b> = 두 번째 노드의 data. 이 패턴이 연결리스트·스택·큐·트리·그래프의 기초입니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 자주 하는 실수 -->
+  <div id="s-mistakes" class="section">
+    <div class="card">
+      <div class="section-title">초보자가 자주 하는 실수 6가지</div>
+      <div class="mistake-item">
+        <div class="mis-num">1</div>
+        <div class="mis-text"><code>#include &lt;stdlib.h&gt;</code>를 빠뜨리는 실수 — malloc, free를 쓰려면 반드시 필요합니다.</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mis-num">2</div>
+        <div class="mis-text">malloc 후 <code>free(p)</code>를 안 하는 실수 — 빌린 메모리는 반드시 반납해야 합니다.</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mis-num">3</div>
+        <div class="mis-text"><code>if (p == NULL)</code> NULL 체크를 안 하는 실수 — 메모리 할당이 실패할 수 있습니다.</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mis-num">4</div>
+        <div class="mis-text">포인터인데 점(.)을 쓰는 실수 — <code>p.age = 10;</code> ❌ → <code>p->age = 10;</code> ✓</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mis-num">5</div>
+        <div class="mis-text">문자열 대입 실수 — <code>s->name = "Kim";</code> ❌ → <code>strcpy(s->name, "Kim");</code> ✓ 문자 배열에는 = 대입 불가</div>
+      </div>
+      <div class="mistake-item">
+        <div class="mis-num">6</div>
+        <div class="mis-text">malloc 크기 실수 — <code>malloc(sizeof(Student *))</code> ❌ (포인터 크기만) → <code>malloc(sizeof(Student))</code> ✓ (구조체 크기)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">꼭 외울 4가지</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">
+        <div style="background:#EEEDFE;border-radius:var(--border-radius-md);padding:12px;">
+          <div style="font-size:13px;font-weight:500;color:#3C3489;margin-bottom:4px;">구조체 자체면</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:#534AB7;font-weight:500;">.</div>
+        </div>
+        <div style="background:#E1F5EE;border-radius:var(--border-radius-md);padding:12px;">
+          <div style="font-size:13px;font-weight:500;color:#085041;margin-bottom:4px;">구조체 포인터면</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:#0F6E56;font-weight:500;">-></div>
+        </div>
+        <div style="background:#FAECE7;border-radius:var(--border-radius-md);padding:12px;">
+          <div style="font-size:13px;font-weight:500;color:#712B13;margin-bottom:4px;">동적 할당은</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:#993C1D;font-weight:500;">malloc</div>
+        </div>
+        <div style="background:#F1EFE8;border-radius:var(--border-radius-md);padding:12px;">
+          <div style="font-size:13px;font-weight:500;color:#444441;margin-bottom:4px;">메모리 반납은</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:#5F5E5A;font-weight:500;">free</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 퀴즈 -->
+  <div id="s-quiz" class="section">
+    <div class="card" id="quiz-box">
+      <div id="quiz-area"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "다음 중 구조체 포인터 p의 멤버 age에 접근하는 올바른 방법은?",
+    opts: ["p.age", "p->age", "*p.age", "p[age]"],
+    ans: 1,
+    exp: "p는 포인터(주소)이므로 -> 를 사용합니다. p->age 는 (*p).age 와 동일합니다."
+  },
+  {
+    q: "Student 구조체 1개를 동적 할당하는 올바른 코드는?",
+    opts: [
+      "Student *p = malloc(sizeof(Student *));",
+      "Student p = malloc(sizeof(Student));",
+      "Student *p = (Student *)malloc(sizeof(Student));",
+      "Student *p = (Student *)malloc(Student);"
+    ],
+    ans: 2,
+    exp: "포인터 크기(sizeof(Student *))가 아닌 구조체 크기(sizeof(Student))를 써야 하고, 반환 타입을 (Student *)로 형변환해야 합니다."
+  },
+  {
+    q: "다음 코드에서 name 필드에 문자열 \"Lee\"를 저장하는 올바른 방법은?\n\nStudent *s = (Student *)malloc(sizeof(Student));",
+    opts: [
+      "s->name = \"Lee\";",
+      "strcpy(s.name, \"Lee\");",
+      "strcpy(s->name, \"Lee\");",
+      "*s->name = \"Lee\";"
+    ],
+    ans: 2,
+    exp: "포인터이므로 s->name 으로 접근하고, 문자 배열이므로 = 대신 strcpy()를 사용합니다."
+  },
+  {
+    q: "malloc으로 학생 5명의 공간을 만드는 올바른 코드는?",
+    opts: [
+      "Student *arr = (Student *)malloc(sizeof(Student) + 5);",
+      "Student *arr = (Student *)malloc(sizeof(Student) * 5);",
+      "Student arr[5] = (Student *)malloc(sizeof(Student));",
+      "Student *arr = (Student *)malloc(5);"
+    ],
+    ans: 1,
+    exp: "여러 개를 동적 할당할 때는 malloc(sizeof(구조체) * 개수) 형태를 사용합니다."
+  },
+  {
+    q: "연결리스트 노드 구조체 정의 시 자기 자신을 가리키는 포인터를 쓸 때 올바른 방법은?",
+    opts: [
+      "typedef struct { int data; Node *next; } Node;",
+      "typedef struct Node { int data; Node *next; } Node;",
+      "typedef struct Node { int data; struct Node *next; } Node;",
+      "typedef struct { int data; struct *next; } Node;"
+    ],
+    ans: 2,
+    exp: "구조체 안에서 자기 자신을 참조할 때는 'struct Node *next;'처럼 태그 이름(struct Node)을 써야 합니다. typedef 이름(Node)은 정의가 끝나기 전에는 사용할 수 없습니다."
+  },
+  {
+    q: "다음 중 malloc 사용 후 반드시 해야 하는 것은?",
+    opts: ["struct 재선언", "free(p) 호출", "sizeof 재계산", "포인터를 NULL로 초기화"],
+    ans: 1,
+    exp: "동적으로 빌린 메모리는 사용 후 반드시 free()로 반납해야 메모리 누수(memory leak)를 방지할 수 있습니다."
+  },
+  {
+    q: "arr이 malloc으로 만든 Student 배열 포인터일 때, arr[2]의 score에 접근하는 방법이 아닌 것은?",
+    opts: ["arr[2].score", "(arr+2)->score", "arr->score[2]", "(*(arr+2)).score"],
+    ans: 2,
+    exp: "arr[2].score, (arr+2)->score, (*(arr+2)).score 는 모두 같은 표현입니다. arr->score[2] 는 잘못된 문법입니다."
+  }
+];
+
+let cur = 0, score = 0, answered = [];
+
+function renderQuiz() {
+  const qa = document.getElementById('quiz-area');
+  if (cur >= questions.length) {
+    const pct = Math.round(score / questions.length * 100);
+    let msg = pct >= 90 ? "완벽합니다!" : pct >= 70 ? "잘 이해하고 있습니다!" : pct >= 50 ? "조금 더 복습해 보세요." : "처음부터 다시 읽어보세요.";
+    qa.innerHTML = `<div class="score-display">
+      <div class="score-num">${score}/${questions.length}</div>
+      <div class="score-label">정답률 ${pct}%</div>
+      <div class="score-msg">${msg}</div>
+      <button class="btn primary" style="margin-top:20px;" onclick="resetQuiz()">다시 풀기</button>
+    </div>`;
+    return;
+  }
+  const q = questions[cur];
+  let optsHTML = q.opts.map((o, i) =>
+    `<button class="quiz-opt" id="opt-${i}" onclick="answer(${i})">${o}</button>`
+  ).join('');
+  qa.innerHTML = `
+    <div class="quiz-counter">문제 ${cur+1} / ${questions.length}</div>
+    <div class="quiz-q" style="margin-top:10px;">${q.q.replace(/\n/g,'<br>')}</div>
+    <div class="quiz-opts">${optsHTML}</div>
+    <div id="qfb"></div>
+    <div class="quiz-nav"><div></div><button class="btn primary" id="next-btn" style="display:none;" onclick="nextQ()">다음 문제 →</button></div>
+  `;
+}
+
+function answer(i) {
+  const q = questions[cur];
+  document.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  const fb = document.getElementById('qfb');
+  if (i === q.ans) {
+    score++;
+    document.getElementById('opt-'+i).classList.add('correct');
+    fb.innerHTML = `<div class="quiz-feedback ok">정답입니다! ${q.exp}</div>`;
+  } else {
+    document.getElementById('opt-'+i).classList.add('wrong');
+    document.getElementById('opt-'+q.ans).classList.add('correct');
+    fb.innerHTML = `<div class="quiz-feedback ng">틀렸습니다. ${q.exp}</div>`;
+  }
+  document.getElementById('next-btn').style.display = 'block';
+}
+
+function nextQ() { cur++; renderQuiz(); }
+function resetQuiz() { cur = 0; score = 0; renderQuiz(); }
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-'+name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    const names = ['intro','struct','typedef','malloc','arrow','examples','mistakes','quiz'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  if (name === 'quiz') renderQuiz();
+}
+
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
